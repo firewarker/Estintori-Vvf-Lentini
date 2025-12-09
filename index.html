@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#dc2626">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VVF Estintori">
+    <title>VVF Lentini - Gestione Estintori</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+    <link rel="manifest" href="manifest.json">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mukta:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --fire-red: #dc2626;
+            --fire-orange: #ea580c;
+            --fire-yellow: #f59e0b;
+            --dark-bg: #1a0f0a;
+            --surface: #2d1810;
+            --surface-light: #3d2418;
+            --text: #fef3c7;
+            --text-muted: #fcd34d;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #78350f;
+        }
+        
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: 'Mukta', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Fire Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 80%, rgba(234, 88, 12, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(220, 38, 38, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(245, 158, 11, 0.1) 0%, transparent 70%);
+            animation: fireGlow 8s ease-in-out infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        @keyframes fireGlow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border-bottom: 3px solid var(--fire-orange);
+            padding: 1.5rem 0;
+            box-shadow: 
+                0 8px 32px rgba(220, 38, 38, 0.3),
+                0 0 60px rgba(234, 88, 12, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .header-icon {
+            font-size: 3rem;
+            filter: drop-shadow(0 0 10px rgba(234, 88, 12, 0.8));
+            animation: flicker 3s ease-in-out infinite;
+        }
+        
+        @keyframes flicker {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.05); }
+        }
+        
+        .header-text h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, var(--fire-red) 0%, var(--fire-orange) 50%, var(--fire-yellow) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(234, 88, 12, 0.5);
+        }
+        
+        .header-text p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            letter-spacing: 1px;
+        }
+        
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(220, 38, 38, 0.2);
+            padding: 0.75rem 1.25rem;
+            border-radius: 50px;
+            border: 2px solid var(--fire-red);
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.3);
+        }
+        
+        .sync-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.9); }
+        }
+        
+        .sync-dot.syncing {
+            background: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .sync-dot.offline {
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+        
+        .sync-text {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Stats Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 2px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--fire-red), var(--fire-orange), var(--fire-yellow));
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(220, 38, 38, 0.4);
+            border-color: var(--fire-orange);
+        }
+        
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .stat-icon {
+            font-size: 1.5rem;
+            opacity: 0.7;
+        }
+        
+        .stat-value {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3rem;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--fire-orange), var(--fire-yellow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-value.danger {
+            background: linear-gradient(135deg, var(--fire-red), var(--fire-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: alertPulse 2s infinite;
+        }
+        
+        @keyframes alertPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .stat-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+        
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem 1.5rem;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(234, 88, 12, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .nav-tab:hover::before {
+            left: 100%;
+        }
+        
+        .nav-tab:hover {
+            border-color: var(--fire-orange);
+            color: var(--text);
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, var(--fire-red), var(--fire-orange));
+            border-color: var(--fire-red);
+            color: white;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.5);
+        }
+        
+        /* Alert Badge on Tab */
+        .tab-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 0.5rem;
+            background: var(--fire-red);
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-left: 0.5rem;
+            animation: badgePulse 2s infinite;
+            box-shadow: 0 0 10px rgba(220, 38, 38, 0.8);
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(220, 38, 38, 0.8); }
+            50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(220, 38, 38, 1); }
+        }
+        
+        .tab-badge.warning {
+            background: var(--fire-yellow);
+            color: #1a0f0a;
+        }
+        
+        /* Content Section */
+        .content-section {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 2px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            min-height: 400px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        
+        .section-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 400;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--fire-orange), var(--fire-yellow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .section-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 0 8px rgba(234, 88, 12, 0.6));
+        }
+        
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .form-label {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .form-input, .form-select {
+            padding: 0.875rem 1rem;
+            background: var(--dark-bg);
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'Mukta', sans-serif;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--fire-orange);
+            box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2);
+        }
+        
+        .form-input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.125rem;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--fire-red), var(--fire-orange));
+            color: white;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.6);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: var(--fire-yellow);
+            color: var(--dark-bg);
+        }
+        
+        .btn-warning:hover {
+            background: #eab308;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--surface-light);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--fire-orange);
+            background: var(--surface);
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .card {
+            background: var(--dark-bg);
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .card:hover {
+            border-color: var(--fire-orange);
+            box-shadow: 0 8px 24px rgba(234, 88, 12, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .card-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 400;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: 1px;
+        }
+        
+        .card-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .card-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .card-row:last-child {
+            border-bottom: none;
+        }
+        
+        .card-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+        
+        .card-value {
+            font-weight: 700;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        /* Expiry Status */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-expired {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--fire-red);
+            border: 2px solid var(--fire-red);
+            animation: alertPulse 2s infinite;
+        }
+        
+        .status-expiring {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--fire-yellow);
+            border: 2px solid var(--fire-yellow);
+        }
+        
+        .status-ok {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+            border: 2px solid var(--success);
+        }
+        
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table thead {
+            background: var(--dark-bg);
+        }
+        
+        .table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .table tbody tr {
+            transition: background 0.2s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(234, 88, 12, 0.1);
+        }
+        
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-co2 {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border: 1px solid #3b82f6;
+        }
+        
+        .badge-polvere {
+            background: rgba(156, 163, 175, 0.2);
+            color: #d1d5db;
+            border: 1px solid #9ca3af;
+        }
+        
+        .badge-primary {
+            background: rgba(234, 88, 12, 0.2);
+            color: var(--fire-orange);
+            border: 1px solid var(--fire-orange);
+        }
+        
+        .badge-success {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--fire-yellow);
+            border: 1px solid var(--fire-yellow);
+        }
+        
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--fire-red);
+            border: 1px solid var(--fire-red);
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .alert-info {
+            background: rgba(234, 88, 12, 0.1);
+            border-color: var(--fire-orange);
+            color: var(--text);
+        }
+        
+        .alert-success {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: var(--success);
+            color: var(--text);
+        }
+        
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--fire-yellow);
+            color: var(--text);
+        }
+        
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--fire-red);
+            color: var(--text);
+        }
+        
+        .alert-icon {
+            font-size: 1.5rem;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            opacity: 0.3;
+            margin-bottom: 1rem;
+        }
+        
+        .empty-state-text {
+            font-size: 1.125rem;
+        }
+        
+        /* Utilities */
+        .flex {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+        
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-title {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+            
+            .header-text h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-tabs {
+                flex-wrap: nowrap;
+            }
+            
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">🧯</div>
+                    <div class="header-text">
+                        <h1>VVF Lentini</h1>
+                        <p>Sistema Gestione Estintori</p>
+                    </div>
+                </div>
+                <div class="sync-status" id="syncStatus">
+                    <div class="sync-dot" id="syncDot"></div>
+                    <span class="sync-text" id="syncText">Inizializzazione...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Stats Dashboard -->
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs" id="navTabs"></div>
+
+        <!-- Content -->
+        <div class="content-section" id="contentSection"></div>
+    </div>
+
+    <script>
+        const FIREBASE_URL = 'https://estintori-vvf-lentini-default-rtdb.europe-west1.firebasedatabase.app';
+        
+        const app = {
+            data: {
+                estintori: [],
+                movimenti: [],
+                activeTab: 'dashboard',
+                lastSync: null,
+                syncing: false,
+                online: true
+            },
+            
+            async init() {
+                this.render();
+                await this.syncFromCloud();
+                setInterval(() => this.syncFromCloud(), 5000);
+            },
+            
+            async syncFromCloud() {
+                this.data.syncing = true;
+                this.updateSyncStatus();
+                
+                try {
+                    const response = await fetch(`${FIREBASE_URL}/estintori-data.json`);
+                    
+                    if (response.ok) {
+                        const cloudData = await response.json();
+                        
+                        if (cloudData) {
+                            this.data.estintori = cloudData.estintori || [];
+                            this.data.movimenti = cloudData.movimenti || [];
+                            this.saveLocal();
+                        }
+                        
+                        this.data.online = true;
+                        this.data.lastSync = new Date();
+                    }
+                } catch (error) {
+                    console.log('Modalità offline');
+                    this.loadLocal();
+                    this.data.online = false;
+                }
+                
+                this.data.syncing = false;
+                this.updateSyncStatus();
+                this.renderStats();
+                this.renderTabs();
+            },
+            
+            async saveToCloud() {
+                const dataToSave = {
+                    estintori: this.data.estintori,
+                    movimenti: this.data.movimenti,
+                    lastUpdate: new Date().toISOString()
+                };
+                
+                try {
+                    await fetch(`${FIREBASE_URL}/estintori-data.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dataToSave)
+                    });
+                    this.data.online = true;
+                    this.saveLocal();
+                } catch (error) {
+                    console.log('Salvataggio locale');
+                    this.saveLocal();
+                    this.data.online = false;
+                }
+                
+                await this.syncFromCloud();
+            },
+            
+            saveLocal() {
+                try {
+                    localStorage.setItem('vvf-estintori-data', JSON.stringify({
+                        estintori: this.data.estintori,
+                        movimenti: this.data.movimenti
+                    }));
+                } catch (e) {}
+            },
+            
+            loadLocal() {
+                try {
+                    const data = JSON.parse(localStorage.getItem('vvf-estintori-data') || '{}');
+                    this.data.estintori = data.estintori || [];
+                    this.data.movimenti = data.movimenti || [];
+                } catch (e) {}
+            },
+            
+            updateSyncStatus() {
+                const dot = document.getElementById('syncDot');
+                const text = document.getElementById('syncText');
+                
+                if (!dot || !text) return;
+                
+                if (this.data.syncing) {
+                    dot.className = 'sync-dot syncing';
+                    text.textContent = 'Sincronizzazione...';
+                } else if (this.data.online) {
+                    dot.className = 'sync-dot';
+                    text.textContent = this.data.lastSync ? 'Online • ' + this.data.lastSync.toLocaleTimeString('it-IT') : 'Online';
+                } else {
+                    dot.className = 'sync-dot offline';
+                    text.textContent = 'Offline';
+                }
+            },
+            
+            getExpiryStatus(scadenza) {
+                const today = new Date();
+                const expiryDate = new Date(scadenza);
+                const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                
+                if (daysUntilExpiry < 0) return { status: 'expired', label: 'SCADUTO', class: 'status-expired' };
+                if (daysUntilExpiry <= 30) return { status: 'expiring', label: 'IN SCADENZA', class: 'status-expiring' };
+                return { status: 'ok', label: 'OK', class: 'status-ok' };
+            },
+            
+            getExpiredCount() {
+                return this.data.estintori.filter(e => this.getExpiryStatus(e.scadenza).status === 'expired').length;
+            },
+            
+            getExpiringCount() {
+                return this.data.estintori.filter(e => this.getExpiryStatus(e.scadenza).status === 'expiring').length;
+            },
+            
+            render() {
+                this.renderStats();
+                this.renderTabs();
+                this.renderContent();
+            },
+            
+            renderStats() {
+                const statsGrid = document.getElementById('statsGrid');
+                if (!statsGrid) return;
+                
+                const totalCO2 = this.data.estintori.filter(e => e.tipo === 'CO2').length;
+                const totalPolvere = this.data.estintori.filter(e => e.tipo === 'Polvere').length;
+                const expired = this.getExpiredCount();
+                const expiring = this.getExpiringCount();
+                
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">CO2</span>
+                            <span class="stat-icon">🔵</span>
+                        </div>
+                        <div class="stat-value">${totalCO2}</div>
+                        <div class="stat-subtitle">Estintori CO2</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Polvere</span>
+                            <span class="stat-icon">⚪</span>
+                        </div>
+                        <div class="stat-value">${totalPolvere}</div>
+                        <div class="stat-subtitle">Estintori Polvere</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Scaduti</span>
+                            <span class="stat-icon">⚠️</span>
+                        </div>
+                        <div class="stat-value danger">${expired}</div>
+                        <div class="stat-subtitle">Necessitano revisione</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">In Scadenza</span>
+                            <span class="stat-icon">⏰</span>
+                        </div>
+                        <div class="stat-value">${expiring}</div>
+                        <div class="stat-subtitle">Entro 30 giorni</div>
+                    </div>
+                `;
+            },
+            
+            renderTabs() {
+                const expired = this.getExpiredCount();
+                const expiring = this.getExpiringCount();
+                
+                const tabs = [
+                    { id: 'dashboard', label: '🧯 Dashboard', icon: '🧯' },
+                    { id: 'scadenzario', label: '📅 Scadenzario', icon: '📅', badge: expired > 0 ? expired : (expiring > 0 ? expiring : null), badgeClass: expired > 0 ? '' : 'warning' },
+                    { id: 'invio', label: '📤 Invio', icon: '📤' },
+                    { id: 'carico', label: '📥 Carico', icon: '📥' },
+                    { id: 'storico', label: '📋 Storico', icon: '📋' }
+                ];
+                
+                document.getElementById('navTabs').innerHTML = tabs.map(tab => `
+                    <button class="nav-tab ${this.data.activeTab === tab.id ? 'active' : ''}" 
+                            onclick="app.switchTab('${tab.id}')">
+                        ${tab.icon} ${tab.label.split(' ')[1]}
+                        ${tab.badge ? `<span class="tab-badge ${tab.badgeClass || ''}">${tab.badge}</span>` : ''}
+                    </button>
+                `).join('');
+            },
+            
+            switchTab(tab) {
+                this.data.activeTab = tab;
+                this.render();
+            },
+            
+            renderContent() {
+                const method = 'render' + this.data.activeTab.charAt(0).toUpperCase() + this.data.activeTab.slice(1);
+                document.getElementById('contentSection').innerHTML = this[method]();
+            },
+            
+            renderDashboard() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">🧯</span>
+                        Carica Estintori
+                    </h2>
+                    
+                    ${!this.data.online ? 
+                        '<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div><strong>Modalità Offline</strong><br>I dati verranno sincronizzati quando tornerai online.</div></div>' : 
+                        '<div class="alert alert-info"><span class="alert-icon">☁️</span><div><strong>Connesso al Cloud</strong><br>Sincronizzazione automatica attiva.</div></div>'
+                    }
+                    
+                    <div class="card mb-3">
+                        <div class="card-title">➕ Nuovo Estintore</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Tipo</label>
+                                <select id="est-tipo" class="form-select">
+                                    <option value="">-- Seleziona --</option>
+                                    <option value="CO2">CO2</option>
+                                    <option value="Polvere">Polvere</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Matricola</label>
+                                <input type="text" id="est-matricola" class="form-input" placeholder="Es: EST-001">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Capacità (kg)</label>
+                                <input type="number" id="est-capacita" class="form-input" placeholder="Es: 6" step="0.5">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Data Scadenza</label>
+                                <input type="date" id="est-scadenza" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Ubicazione/Mezzo</label>
+                                <input type="text" id="est-ubicazione" class="form-input" placeholder="Es: APS 001">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="app.addEstintore()" style="width:100%">
+                            Aggiungi Estintore
+                        </button>
+                    </div>
+                    
+                    ${this.data.estintori.length === 0 ? 
+                        '<div class="empty-state"><div class="empty-state-icon">🧯</div><div class="empty-state-text">Nessun estintore caricato</div></div>' :
+                        `<h3 class="section-title" style="font-size:1.75rem;margin-top:2rem">
+                            <span class="section-icon">📋</span>
+                            Estintori Caricati (${this.data.estintori.length})
+                        </h3>
+                        <div class="card-grid">
+                            ${this.data.estintori.map(e => {
+                                const expiryInfo = this.getExpiryStatus(e.scadenza);
+                                return `
+                                    <div class="card">
+                                        <div class="card-title">
+                                            ${e.tipo === 'CO2' ? '🔵' : '⚪'} ${e.matricola}
+                                        </div>
+                                        <div class="card-content">
+                                            <div class="card-row">
+                                                <span class="card-label">Tipo</span>
+                                                <span class="badge ${e.tipo === 'CO2' ? 'badge-co2' : 'badge-polvere'}">${e.tipo}</span>
+                                            </div>
+                                            <div class="card-row">
+                                                <span class="card-label">Capacità</span>
+                                                <span class="card-value">${e.capacita} kg</span>
+                                            </div>
+                                            <div class="card-row">
+                                                <span class="card-label">Scadenza</span>
+                                                <span class="card-value">${new Date(e.scadenza).toLocaleDateString('it-IT')}</span>
+                                            </div>
+                                            <div class="card-row">
+                                                <span class="card-label">Ubicazione</span>
+                                                <span class="card-value">${e.ubicazione}</span>
+                                            </div>
+                                            <div class="card-row">
+                                                <span class="card-label">Stato</span>
+                                                <span class="status-badge ${expiryInfo.class}">${expiryInfo.label}</span>
+                                            </div>
+                                        </div>
+                                        <div class="card-actions">
+                                            <button class="btn btn-secondary btn-sm" onclick="app.editEstintore('${e.id}')" style="flex:1">✏️ Modifica</button>
+                                            <button class="btn btn-warning btn-sm" onclick="app.deleteEstintore('${e.id}')">🗑️</button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>`
+                    }
+                `;
+            },
+            
+            async addEstintore() {
+                const tipo = document.getElementById('est-tipo').value;
+                const matricola = document.getElementById('est-matricola').value.trim();
+                const capacita = document.getElementById('est-capacita').value;
+                const scadenza = document.getElementById('est-scadenza').value;
+                const ubicazione = document.getElementById('est-ubicazione').value.trim();
+                
+                if (!tipo || !matricola || !capacita || !scadenza || !ubicazione) {
+                    alert('⚠️ Compila tutti i campi!');
+                    return;
+                }
+                
+                this.data.estintori.push({
+                    id: Date.now().toString(),
+                    tipo: tipo,
+                    matricola: matricola,
+                    capacita: parseFloat(capacita),
+                    scadenza: scadenza,
+                    ubicazione: ubicazione
+                });
+                
+                await this.saveToCloud();
+                this.render();
+                alert('✅ Estintore aggiunto con successo!');
+            },
+            
+            async editEstintore(id) {
+                const est = this.data.estintori.find(e => e.id === id);
+                if (!est) return;
+                
+                const newMatricola = prompt('Modifica matricola:', est.matricola);
+                if (!newMatricola || !newMatricola.trim()) return;
+                
+                const newCapacita = prompt('Modifica capacità (kg):', est.capacita);
+                if (!newCapacita) return;
+                
+                const newScadenza = prompt('Modifica scadenza (AAAA-MM-GG):', est.scadenza);
+                if (!newScadenza) return;
+                
+                const newUbicazione = prompt('Modifica ubicazione:', est.ubicazione);
+                if (!newUbicazione || !newUbicazione.trim()) return;
+                
+                est.matricola = newMatricola.trim();
+                est.capacita = parseFloat(newCapacita);
+                est.scadenza = newScadenza;
+                est.ubicazione = newUbicazione.trim();
+                
+                await this.saveToCloud();
+                this.render();
+            },
+            
+            async deleteEstintore(id) {
+                if (!confirm('Sei sicuro di voler eliminare questo estintore?')) return;
+                
+                this.data.estintori = this.data.estintori.filter(e => e.id !== id);
+                await this.saveToCloud();
+                this.render();
+            },
+            
+            renderScadenzario() {
+                const sortedEstintori = [...this.data.estintori].sort((a, b) => 
+                    new Date(a.scadenza) - new Date(b.scadenza)
+                );
+                
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📅</span>
+                        Scadenzario Estintori
+                    </h2>
+                    
+                    ${sortedEstintori.length === 0 ? 
+                        '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-text">Nessun estintore nel sistema</div></div>' :
+                        `<div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Matricola</th>
+                                        <th>Tipo</th>
+                                        <th>Capacità</th>
+                                        <th>Scadenza</th>
+                                        <th>Ubicazione</th>
+                                        <th>Stato</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${sortedEstintori.map(e => {
+                                        const expiryInfo = this.getExpiryStatus(e.scadenza);
+                                        return `
+                                            <tr>
+                                                <td><strong>${e.matricola}</strong></td>
+                                                <td><span class="badge ${e.tipo === 'CO2' ? 'badge-co2' : 'badge-polvere'}">${e.tipo}</span></td>
+                                                <td>${e.capacita} kg</td>
+                                                <td>${new Date(e.scadenza).toLocaleDateString('it-IT')}</td>
+                                                <td>${e.ubicazione}</td>
+                                                <td><span class="status-badge ${expiryInfo.class}">${expiryInfo.label}</span></td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                `;
+            },
+            
+            renderInvio() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📤</span>
+                        Invio in Manutenzione
+                    </h2>
+                    
+                    <div class="card">
+                        <div class="card-title">📝 Registra Invio</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Turno</label>
+                                <select id="invio-turno" class="form-select">
+                                    <option value="">-- Seleziona --</option>
+                                    <option value="A">Turno A</option>
+                                    <option value="B">Turno B</option>
+                                    <option value="C">Turno C</option>
+                                    <option value="D">Turno D</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Estintore</label>
+                                <select id="invio-estintore" class="form-select">
+                                    <option value="">-- Seleziona --</option>
+                                    ${this.data.estintori.map(e => 
+                                        `<option value="${e.id}">${e.matricola} - ${e.tipo}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary mt-2" onclick="app.registraInvio()" style="width:100%">
+                            📤 Registra Invio Manutenzione
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <span class="alert-icon">ℹ️</span>
+                        <div>Seleziona l'estintore da inviare in manutenzione/revisione.</div>
+                    </div>
+                `;
+            },
+            
+            async registraInvio() {
+                const turno = document.getElementById('invio-turno').value;
+                const estintoreId = document.getElementById('invio-estintore').value;
+                
+                if (!turno || !estintoreId) {
+                    alert('⚠️ Compila tutti i campi!');
+                    return;
+                }
+                
+                const estintore = this.data.estintori.find(e => e.id === estintoreId);
+                
+                this.data.movimenti.unshift({
+                    id: Date.now().toString(),
+                    tipo: 'invio',
+                    turno: turno,
+                    estintore: estintore.matricola,
+                    tipoEstintore: estintore.tipo,
+                    data: new Date().toISOString()
+                });
+                
+                await this.saveToCloud();
+                alert('✅ Invio registrato con successo!');
+                this.render();
+            },
+            
+            renderCarico() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📥</span>
+                        Carico da Manutenzione
+                    </h2>
+                    
+                    <div class="card">
+                        <div class="card-title">📝 Registra Rientro</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Turno</label>
+                                <select id="carico-turno" class="form-select">
+                                    <option value="">-- Seleziona --</option>
+                                    <option value="A">Turno A</option>
+                                    <option value="B">Turno B</option>
+                                    <option value="C">Turno C</option>
+                                    <option value="D">Turno D</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Estintore</label>
+                                <select id="carico-estintore" class="form-select">
+                                    <option value="">-- Seleziona --</option>
+                                    ${this.data.estintori.map(e => 
+                                        `<option value="${e.id}">${e.matricola} - ${e.tipo}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nuova Scadenza</label>
+                                <input type="date" id="carico-scadenza" class="form-input">
+                            </div>
+                        </div>
+                        <button class="btn btn-success mt-2" onclick="app.registraCarico()" style="width:100%">
+                            📥 Registra Rientro Manutenzione
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <span class="alert-icon">ℹ️</span>
+                        <div>Registra il rientro dalla manutenzione e aggiorna la data di scadenza.</div>
+                    </div>
+                `;
+            },
+            
+            async registraCarico() {
+                const turno = document.getElementById('carico-turno').value;
+                const estintoreId = document.getElementById('carico-estintore').value;
+                const nuovaScadenza = document.getElementById('carico-scadenza').value;
+                
+                if (!turno || !estintoreId || !nuovaScadenza) {
+                    alert('⚠️ Compila tutti i campi!');
+                    return;
+                }
+                
+                const estintore = this.data.estintori.find(e => e.id === estintoreId);
+                estintore.scadenza = nuovaScadenza;
+                
+                this.data.movimenti.unshift({
+                    id: Date.now().toString(),
+                    tipo: 'carico',
+                    turno: turno,
+                    estintore: estintore.matricola,
+                    tipoEstintore: estintore.tipo,
+                    nuovaScadenza: nuovaScadenza,
+                    data: new Date().toISOString()
+                });
+                
+                await this.saveToCloud();
+                alert('✅ Rientro registrato e scadenza aggiornata!');
+                this.render();
+            },
+            
+            renderStorico() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📋</span>
+                        Storico Movimenti
+                    </h2>
+                    
+                    ${this.data.movimenti.length === 0 ? 
+                        '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">Nessun movimento registrato</div></div>' :
+                        `<div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Ora</th>
+                                        <th>Tipo</th>
+                                        <th>Turno</th>
+                                        <th>Estintore</th>
+                                        <th>Tipo Est.</th>
+                                        <th>Dettagli</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${this.data.movimenti.map(m => `
+                                        <tr>
+                                            <td>${new Date(m.data).toLocaleString('it-IT')}</td>
+                                            <td>
+                                                <span class="badge ${m.tipo === 'invio' ? 'badge-warning' : 'badge-success'}">
+                                                    ${m.tipo === 'invio' ? '📤 Invio' : '📥 Carico'}
+                                                </span>
+                                            </td>
+                                            <td><span class="badge badge-primary">Turno ${m.turno}</span></td>
+                                            <td><strong>${m.estintore}</strong></td>
+                                            <td><span class="badge ${m.tipoEstintore === 'CO2' ? 'badge-co2' : 'badge-polvere'}">${m.tipoEstintore}</span></td>
+                                            <td>${m.nuovaScadenza ? `Scad: ${new Date(m.nuovaScadenza).toLocaleDateString('it-IT')}` : '-'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                `;
+            }
+        };
+        
+        window.app = app;
+        app.init();
+    </script>
+</body>
+</html>
